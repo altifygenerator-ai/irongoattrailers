@@ -1,0 +1,42 @@
+# Iron Goat Trailers — preopening release
+
+Local trailer rentals, Amity, Arkansas. Brand: Legendary strength. Local roots.
+
+## What is included
+- 21 responsive public/customer preview pages and a custom 404, brand artwork, custom trailer illustrations, proposed prices and deposits.
+- Vercel Node serverless `/api/interest`, with server-side validation, Turnstile verification, duplicate suppression and Supabase REST insert. No secrets reach the browser.
+- Supabase SQL foundation for interest, trailers, rates, customers, reservations, calendar blocks (including owner use and maintenance), agreement versions/acceptances, inspections, payment events and maintenance/incident records.
+- Editable rental-document package in `docs/`, plus proposed rate data. These documents are **drafts for Arkansas counsel and the insurer**, not approved contracts.
+- Empty rental catalog API, interactive reservation planning, disabled driver/agreements/checkout screens, customer-access pending page, and proposed rental policies. No live reservations, payments, signatures, automated emails, or functioning customer/staff dashboard in this release. The schema is a foundation; future workflows must be implemented and tested before opening.
+
+## Local preview
+Node 22. `npm ci` then `npm run build` and `npm test`. No third-party npm dependencies. A local static web server with clean URL rewrites can serve `public`; Vercel handles clean URLs automatically. Form defaults to disabled and cannot submit without configured services. For a full local integration test use Vercel CLI with test environment values.
+
+## Vercel setup
+1. Use the existing `altifygenerator-ai/irongoattrailers` repository; upload the contents of this folder (not the enclosing zip). Consider making the repository private before uploading internal draft agreement files. Import that repository into a **new** Vercel project. Framework preset Other, build `npm run build`, output `public`, Node 22. The included `vercel.json` specifies these defaults.
+2. The owner reports that irongoatrailers.com is purchased and set up for Vercel. The canonical hostname is https://www.irongoatrailers.com. Confirm both hostnames in the intended Vercel project; the included redirect sends the apex to www. Deploy a preview first, with INTEREST_ENABLED=false. Review the rendered pages and favicon. Preview and local builds are always noindex, even with SITE_INDEXABLE=true.
+3. Production marketing pages now default to indexable (set SITE_INDEXABLE=false in Production if you need to pause). Keep INTEREST_ENABLED=false until the verified business/privacy contact and spam protection are configured. Noindex the empty inventory, opening-list form, draft legal pages, and reservation/customer previews. Review the public copy and confirm trademark/entity details. Once production is live, confirm robots.txt, sitemap.xml, canonical URLs and response codes; verify the www property in Google Search Console and submit sitemap.xml. No fake storefront, live offers, reviews or hours are included. Add GBP only when eligible. When inventory is genuinely available, revisit the noindex list and add actual listing pages.
+
+## Supabase setup
+1. Create a separate Iron Goat Supabase project, not Red Dirt or Find A Place. Check Data API is enabled and public schema is exposed; use SQL Editor to run `supabase/schema.sql` once in this empty project. It is a reviewed starting schema, not a migration tested against a live database. If CLI is preferred, use `supabase migration new` and copy the contents into the generated migration; test locally before pushing. Verify btree_gist extension and exclusion constraint. Do not run twice.
+2. In Vercel server-only env set `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (preferred) or legacy `SUPABASE_SERVICE_ROLE_KEY`. Never prefix them with a public variable or add to a repo. Explicit grants and RLS in schema deny anonymous/authenticated clients direct table access; service role may access via server. Do not add public policies merely to fix permissions.
+3. Create Cloudflare Turnstile widget for the exact canonical hostname; set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Set `INTEREST_ENABLED=true` only after verified privacy contact, retention process and anti-spam controls are configured, then redeploy. For previews use separately configured hostname/test environment, not production customer data. Server checks the hostname against `SITE_URL`. Consider rate limiting at Vercel/WAF before enabling public traffic.
+4. Submit a test interest request, verify one row with normalized email and consent version/time in `opening_interests`, submit again and verify no duplicate. Test invalid CAPTCHA, no consent and direct anonymous GET/POST (must deny). Remove synthetic test data. Opening updates are manual for now: export opted-in contacts and use compliant email delivery with unsubscribe; process removal requests. Do not claim emails are automated. Set up monitoring, backups and retention review.
+
+See `docs/FRONTEND_INTEGRATION.md` for current front-end routes, API contract, and implementation handoff.
+
+## Booking release gates (not implemented yet)
+- Confirm legal LLC name, insurance (including conversion/theft and trailer modifications), tax registration/rates, actual trailer registrations and inspection dates. Every trailer starts draft. Do not advertise unverified capacities. Secure private photo/contract buckets and staff Supabase Auth with server-side authorization, not user-editable metadata.
+- Build staff inventory UI and signed agreement workflow. Store exact approved agreement version, document SHA-256, signer identity, timestamp, consent evidence and signed copy in private storage. Ensure customers can obtain copies; never store full card numbers or CVC. Store identity vendor reference and verification result, not raw license images unless insurer/legal requirements demand them and a retention policy exists.
+- Quote by actual trailer, rental window, tax jurisdiction, add-ons and discounts; snapshot amounts on server. Implement transactional approval that checks current trailer status, inspection expiry, verified insurance, approved rates and inserts an overlapping-protected calendar block in the same transaction. A requested reservation is not an inventory lock; never accept payment until approved/held. Expired holds must be explicitly released. Add owner-use and maintenance blocks through the same calendar. The exclusion constraint protects blocks, not reservation workflow by itself.
+- Stripe: create separate business account. Use test-mode secret key and webhook signing secret on server. Implement hosted Checkout after approved hold; create session from authoritative quote, use idempotency keys and reservation metadata, reconcile only signed webhook events (raw body verification) and validate amount/currency, account, session, reservation state. Store Stripe event ID and update payment/reservation atomically. Handle checkout expiry, failed payments, refunds, disputes, stale events and reconciliation. No live charges or Stripe code in preopening release. Consider Stripe Identity after insurer review and a clear privacy notice.
+- Deposits: use separate manual-capture PaymentIntent near pickup; track actual `capture_before`, not a fixed seven-day promise. For longer rentals use a properly disclosed refundable deposit or obtain fresh authorization with consent. Obtain specific payment method storage and off-session consent for agreed documented charges, send itemization and allow dispute process. Never silently debit a customer or automatically capture all deposits. Never charge on the basis of a browser success URL. Confirm taxes with Arkansas DFA; do not blindly hardcode rates. 
+- Test actual pickup/return, insurance verification, late return, same-time reservation attempts, calendar blocking, failure and refund scenarios, signed docs and data access with test records. Complete legal review before enabling checkout. The draft forms do not release liability for unsafe equipment or nonwaivable obligations.
+
+## Technical references
+- https://supabase.com/docs/guides/api/securing-your-api
+- https://supabase.com/docs/guides/database/postgres/row-level-security
+- https://docs.stripe.com/payments/place-a-hold-on-a-payment-method
+- https://docs.stripe.com/payments/save-and-reuse
+- https://docs.stripe.com/webhooks/signature
+- https://law.justia.com/codes/arkansas/title-5/subtitle-4/chapter-36/subchapter-1/section-5-36-115/
