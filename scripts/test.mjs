@@ -12,6 +12,22 @@ test('opening form default disabled',()=>assert.match(fs.readFileSync('public/op
 test('private screens excluded from sitemap',()=>assert.doesNotMatch(fs.readFileSync('public/sitemap.xml','utf8'),/\/(reserve|my-rental|404)<\/loc>/));
 
 test('future driver and agreement fields are disabled',()=>{const html=fs.readFileSync('public/reserve.html','utf8');assert.match(html,/<fieldset disabled class="preview-fields">/);assert.match(html,/<button type="button" disabled>Proceed to secure checkout/);assert.doesNotMatch(html,/<script[^>]*stripe|https:\/\/checkout.stripe/)});
-test('favicon and social assets exist, with canonical sharing metadata',()=>{for(const name of ['favicon.ico','favicon-32.png','favicon-96.png','apple-touch-icon.png','brand-icon-512.png','assets/social-preview.jpg'])assert.ok(fs.statSync('public/'+name).size>0);for(const name of fs.readdirSync('public').filter(f=>f.endsWith('.html'))){const html=fs.readFileSync('public/'+name,'utf8');assert.match(html,/href="\/favicon-96.png"/);assert.match(html,/property="og:url" content="https:\/\/www\.irongoatrailers\.com\//);assert.match(html,/property="og:image" content="https:\/\/www\.irongoatrailers\.com\/assets\/social-preview.jpg"/);assert.match(html,/name="twitter:card" content="summary_large_image"/)}});
+test('favicon and social assets exist, with canonical sharing metadata',()=>{for(const name of ['favicon.ico','favicon-32.png','favicon-96.png','apple-touch-icon.png','brand-icon-512.png','assets/social-preview.jpg'])assert.ok(fs.statSync('public/'+name).size>0);for(const name of fs.readdirSync('public').filter(f=>f.endsWith('.html'))){const html=fs.readFileSync('public/'+name,'utf8');assert.match(html,/href="\/favicon-96.png"/);assert.match(html,/property="og:url" content="https:\/\/www\.irongoattrailers\.com\//);assert.match(html,/property="og:image" content="https:\/\/www\.irongoattrailers\.com\/assets\/social-preview.jpg"/);assert.match(html,/name="twitter:card" content="summary_large_image"/)}});
 test('structured data does not pretend to have live offers or a storefront',()=>{const html=fs.readFileSync('public/index.html','utf8');const data=JSON.parse(html.match(/id="brand-schema">(.*?)<\/script>/)[1]);assert.deepEqual(data['@graph'].map(x=>x['@type']),['Organization','WebSite']);assert.doesNotMatch(JSON.stringify(data),/aggregateRating|openingHours|streetAddress|offers/)});
-test('canonical apex redirect is host scoped',()=>{const v=JSON.parse(fs.readFileSync('vercel.json'));assert.deepEqual(v.redirects[0].has,[{type:'host',value:'irongoatrailers.com'}]);assert.equal(v.redirects[0].destination,'https://www.irongoatrailers.com/:path*');assert.equal(v.redirects[0].permanent,true)});
+test('canonical apex redirect is host scoped',()=>{const v=JSON.parse(fs.readFileSync('vercel.json'));assert.deepEqual(v.redirects[0].has,[{type:'host',value:'irongoattrailers.com'}]);assert.equal(v.redirects[0].destination,'https://www.irongoattrailers.com/:path*');assert.equal(v.redirects[0].permanent,true)});
+
+test('sitemap uses the purchased hostname and matches every indexable canonical',()=>{
+  const origin='https://www.irongoattrailers.com';
+  const xml=fs.readFileSync('public/sitemap.xml','utf8');
+  const urls=Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1]);
+  const expected=[];
+  for(const file of fs.readdirSync('public').filter(f=>f.endsWith('.html'))){
+    const html=fs.readFileSync('public/'+file,'utf8');
+    const url=origin+(file==='index.html'?'/':'/'+file.slice(0,-5));
+    assert.ok(html.includes('<link rel="canonical" href="'+url+'">'),file);
+    if(html.includes('name="robots" content="index,follow"')) expected.push(url);
+  }
+  assert.deepEqual(urls.sort(),expected.sort());
+  if(process.env.VERCEL_ENV==='production' && process.env.SITE_INDEXABLE!=='false')assert.ok(urls.length>0);
+  if(urls.length)assert.ok(fs.readFileSync('public/robots.txt','utf8').includes('Sitemap: '+origin+'/sitemap.xml'));
+});

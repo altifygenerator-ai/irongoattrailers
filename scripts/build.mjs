@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-const canonical='https://www.irongoatrailers.com';
+const canonical='https://www.irongoattrailers.com';
 const origin=(process.env.SITE_URL||canonical).replace(/\/$/,'');
 if(origin!==canonical)throw Error('SITE_URL must match the verified canonical www domain');
 // Index the public marketing pages in Vercel production by default; previews and local builds never index.

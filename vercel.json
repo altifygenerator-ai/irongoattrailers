@@ -29,10 +29,10 @@
       "has": [
         {
           "type": "host",
-          "value": "irongoatrailers.com"
+          "value": "irongoattrailers.com"
         }
       ],
-      "destination": "https://www.irongoatrailers.com/:path*",
+      "destination": "https://www.irongoattrailers.com/:path*",
       "permanent": true
     }
   ]

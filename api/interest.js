@@ -10,7 +10,7 @@ export default async function handler(req,res){
     const {record,token}=validateInterest(raw);
     const verify=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:captcha,response:token}),signal:AbortSignal.timeout(8000)});
     const check=await verify.json();
-    const allowed=new URL(process.env.SITE_URL||'https://www.irongoatrailers.com').hostname;
+    const allowed=new URL(process.env.SITE_URL||'https://www.irongoattrailers.com').hostname;
     if(!check.success||check.hostname!==allowed)return res.status(400).json({message:'Please complete the spam check again.'});
     const headers={'apikey':key,'content-type':'application/json','Prefer':'resolution=ignore-duplicates,return=minimal'};
     if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key;

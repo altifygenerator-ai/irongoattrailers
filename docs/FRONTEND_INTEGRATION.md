@@ -1,6 +1,6 @@
 # Iron Goat Trailers — front-end handoff (v0.2)
 
-Brand: Iron Goat Trailers / Locally Owned · Arkansas Trailer & Equipment Rentals. Primary domain `https://www.irongoatrailers.com`. Amity pickup planned; January 2027 target, not a confirmed date. Initial proposed fleet: light, medium and heavy utility plus Njord boat trailer. Other series are expansion plans. No asset inventory is seeded.
+Brand: Iron Goat Trailers / Locally Owned · Arkansas Trailer & Equipment Rentals. Primary domain `https://www.irongoattrailers.com`. Amity pickup planned; January 2027 target, not a confirmed date. Initial proposed fleet: light, medium and heavy utility plus Njord boat trailer. Other series are expansion plans. No asset inventory is seeded.
 
 ## Routes and current behavior
 - `/rentals`: empty searchable catalog. Calls `GET /api/rentals`, which returns `{version:1,mode:"prelaunch",bookingsEnabled:false,items:[]}`. Client stays empty if the request fails. Future server-approved public catalog items: `{id,series,name,lengthFt,dailyCents}`; use only public presentation fields (never VIN, internal notes, customer data, insurance records or exact storage location). Add verified image URLs and descriptive fields via a reviewed adapter. Do not show available date slots without a live server availability check.
