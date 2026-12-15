@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.vercel/
+public/config.js
+
+# Internal agreements are not published to the public repository
+/docs/*Agreement*.docx
