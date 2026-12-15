@@ -31,3 +31,19 @@ test('sitemap uses the purchased hostname and matches every indexable canonical'
   if(process.env.VERCEL_ENV==='production' && process.env.SITE_INDEXABLE!=='false')assert.ok(urls.length>0);
   if(urls.length)assert.ok(fs.readFileSync('public/robots.txt','utf8').includes('Sitemap: '+origin+'/sitemap.xml'));
 });
+
+test('planner and size links match all proposed prices and deposits',()=>{
+ const reference=JSON.parse(fs.readFileSync('docs/planned-rates.json','utf8'));
+ const planner=fs.readFileSync('public/reserve.html','utf8');
+ const table=fs.readFileSync('public/rates.html','utf8');
+ const data=JSON.parse(planner.match(/id="rate-data">(.*?)<\/script>/)[1]);
+ const sortRows=rows=>rows.map(row=>JSON.stringify(row)).sort();
+ assert.deepEqual(sortRows(Object.values(data).flatMap(v=>v.rows)),sortRows(reference.groups.flatMap(g=>g[1])));
+ for(const [type,v] of Object.entries(data)){
+  assert.equal(v.deposit,reference.deposits[v.series]);
+  v.rows.forEach(([label,...amounts],i)=>{
+   const anchor='<a href="/reserve?type='+type+'&amp;size='+i+'">'+label+'</a></td>';
+   assert.ok(table.includes(anchor+amounts.map(n=>'<td>$'+n+'</td>').join('')),type+' '+label);
+  });
+ }
+});
